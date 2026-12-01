@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { Box, Typography, Button, TextField, MenuItem } from "@mui/material";
-import { getUsers, createUser, updateUser, deleteUser as deleteUserApi } from "../api";
+import { Alert, Box, Typography, Button, TextField, MenuItem } from "@mui/material";
+import { createUser, updateUser, deleteUser as deleteUserApi } from "../api";
 import ChildrenSection from "./ChildrenSection";
 import CustomModal from "./CustomModal";
 import UserItem from "./UserItem";
@@ -10,7 +10,7 @@ const inputSx = {
   "& .MuiOutlinedInput-notchedOutline": { borderColor: "#191A23" },
 };
 
-export default function Crud({ users, setUsers }) {
+export default function Crud({ users, setUsers, loadUsers, usersError }) {
   const [open, setOpen] = useState(false);
   const [nameTeam, setNameTeam] = useState("");
   const [levelTeam, setLevelTeam] = useState("");
@@ -25,6 +25,7 @@ export default function Crud({ users, setUsers }) {
   const [search, setSearch] = useState("");
   const [readySearch, setReadySearch] = useState("");
   const [level, setLevel] = useState("all");
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -45,10 +46,13 @@ export default function Crud({ users, setUsers }) {
       descTeam: descTeam,
     };
 
-    await createUser(user);
-
-    const data = await getUsers();
-    setUsers(data);
+    setSaveError("");
+    const created = await createUser(user);
+    if (!created) {
+      setSaveError("Unable to add the team member.");
+      return;
+    }
+    await loadUsers();
 
     setOpen(false);
     setNameTeam("");
@@ -57,6 +61,7 @@ export default function Crud({ users, setUsers }) {
   }
 
   function editUser(item) {
+    setSaveError("");
     setOpenEdit(true);
     setEditNameTeam(item.nameTeam);
     setEditLevelTeam(item.levelTeam);
@@ -65,27 +70,30 @@ export default function Crud({ users, setUsers }) {
   }
 
   async function onEditSave() {
-    await updateUser(idx, {
+    setSaveError("");
+    const updated = await updateUser(idx, {
       nameTeam: editNameTeam,
       levelTeam: editLevelTeam,
       descTeam: editDescTeam,
     });
 
-    setUsers(
-      users.map((el) => {
-        if (el.id == idx) {
-          return { ...el, nameTeam: editNameTeam, levelTeam: editLevelTeam, descTeam: editDescTeam };
-        }
-        return el;
-      })
-    );
+    if (!updated) {
+      setSaveError("Unable to update the team member.");
+      return;
+    }
+    setUsers(current => current.map(el => el.id === idx ? updated : el));
 
     setOpenEdit(false);
   }
 
   async function deleteUser(id) {
-    await deleteUserApi(id);
-    setUsers(users.filter((el) => el.id != id));
+    setSaveError("");
+    const deleted = await deleteUserApi(id);
+    if (!deleted) {
+      setSaveError("Unable to remove the team member.");
+      return;
+    }
+    setUsers(current => current.filter(el => el.id !== id));
   }
 
   const levels = users
@@ -104,6 +112,8 @@ export default function Crud({ users, setUsers }) {
       title="Manage Team"
       text="Add, edit or remove a team member. Search and filter by level work on the same live data."
     >
+      {!open && !openEdit && (saveError || usersError) &&
+        <Alert severity="error" sx={{ mb: 2 }}>{saveError || usersError}</Alert>}
       <Box
         sx={{
           display: "flex",
@@ -135,7 +145,7 @@ export default function Crud({ users, setUsers }) {
         </TextField>
 
         <Button
-          onClick={() => setOpen(true)}
+          onClick={() => { setSaveError(""); setOpen(true); }}
           sx={{
             padding: "12px 22px",
             borderRadius: "12px",
@@ -153,6 +163,7 @@ export default function Crud({ users, setUsers }) {
 
       <CustomModal open={open} title="Add Modal" handleClose={() => setOpen(false)} onSuccess={addUser}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          {saveError && <Alert severity="error">{saveError}</Alert>}
           <TextField value={nameTeam} onChange={(e) => setNameTeam(e.target.value)} placeholder="Name" sx={inputSx} />
           <TextField value={levelTeam} onChange={(e) => setLevelTeam(e.target.value)} placeholder="Level" sx={inputSx} />
           <TextField value={descTeam} onChange={(e) => setDescTeam(e.target.value)} placeholder="Description" multiline rows={3} sx={inputSx} />
@@ -161,6 +172,7 @@ export default function Crud({ users, setUsers }) {
 
       <CustomModal open={openEdit} title="Edit Modal" handleClose={() => setOpenEdit(false)} onSuccess={onEditSave}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          {saveError && <Alert severity="error">{saveError}</Alert>}
           <TextField value={editNameTeam} onChange={(e) => setEditNameTeam(e.target.value)} placeholder="Name" sx={inputSx} />
           <TextField value={editLevelTeam} onChange={(e) => setEditLevelTeam(e.target.value)} placeholder="Level" sx={inputSx} />
           <TextField value={editDescTeam} onChange={(e) => setEditDescTeam(e.target.value)} placeholder="Description" multiline rows={3} sx={inputSx} />

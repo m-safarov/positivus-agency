@@ -14,14 +14,20 @@ import Footer from "./components/Footer";
 
 export default function App() {
   const [users, setUsers] = useState([]);
+  const [usersError, setUsersError] = useState("");
 
   useEffect(() => {
     loadUsers();
   }, []);
 
   async function loadUsers() {
-    const data = await getUsers();
-    setUsers(data);
+    try {
+      const data = await getUsers();
+      setUsers(data);
+      setUsersError("");
+    } catch {
+      setUsersError("Unable to load team members.");
+    }
   }
 
   return (
@@ -41,7 +47,7 @@ export default function App() {
         <Lets />
         <OurWorking />
         <Team users={users} />
-        <Crud users={users} setUsers={setUsers} />
+        <Crud users={users} setUsers={setUsers} loadUsers={loadUsers} usersError={usersError} />
         <Testimonials users={users} />
         <ContactUs />
       </Box>

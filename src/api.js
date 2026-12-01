@@ -1,19 +1,20 @@
 import axios from "axios";
 
-const API_URL = "https://6a0f696cd2a9857070354e31.mockapi.io/v1/API";
+const API_URL = import.meta.env.VITE_API_URL || "https://swagger-hub.vercel.app/api/team";
+const savedKey = localStorage.getItem("teamWorkspace");
+const workspaceKey = savedKey || crypto.randomUUID();
+if (!savedKey) localStorage.setItem("teamWorkspace", workspaceKey);
+
+const client = axios.create({ headers: { "X-Workspace-Key": workspaceKey } });
 
 export async function getUsers() {
-  try {
-    const res = await axios.get(API_URL);
-    return res.data;
-  } catch (error) {
-    console.error(error);
-  }
+  const res = await client.get(API_URL);
+  return res.data;
 }
 
 export async function getUser(id) {
   try {
-    const res = await axios.get(API_URL + "/" + id);
+    const res = await client.get(API_URL, { params: { id } });
     return res.data;
   } catch (error) {
     console.error(error);
@@ -22,7 +23,7 @@ export async function getUser(id) {
 
 export async function searchUsers(text) {
   try {
-    const res = await axios.get(API_URL, {
+    const res = await client.get(API_URL, {
       params: { search: text },
     });
     return res.data;
@@ -36,7 +37,7 @@ export async function searchUsers(text) {
 
 export async function createUser(user) {
   try {
-    const res = await axios.post(API_URL, user);
+    const res = await client.post(API_URL, user);
     return res.data;
   } catch (error) {
     console.error(error);
@@ -45,7 +46,7 @@ export async function createUser(user) {
 
 export async function updateUser(id, user) {
   try {
-    const res = await axios.put(API_URL + "/" + id, user);
+    const res = await client.put(API_URL, user, { params: { id } });
     return res.data;
   } catch (error) {
     console.error(error);
@@ -54,7 +55,7 @@ export async function updateUser(id, user) {
 
 export async function deleteUser(id) {
   try {
-    const res = await axios.delete(API_URL + "/" + id);
+    const res = await client.delete(API_URL, { params: { id } });
     return res.data;
   } catch (error) {
     console.error(error);
